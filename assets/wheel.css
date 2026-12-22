@@ -1,0 +1,123 @@
+/* ============================================================
+   MaC Foundation — "Wheel of Change"
+   Animated brand wheel used on About and Programs only.
+   Loaded AFTER style.css; reuses its tokens (--ink, --paper,
+   --saffron, --leaf, --serif, --sans, --ease). Nothing in
+   style.css is changed, and index.html does not load this file.
+
+   Layers (back to front), each sitting at its own depth:
+     plate  ·  outer text ring  ·  tick ring + accent arcs
+     dark band  ·  inner text ring  ·  orbit (five pillars)  ·  hub
+   ============================================================ */
+
+.page-hero.has-wheel{ --mw:min(86vw,440px); }
+.mac-wheel{
+  position:relative; width:var(--mw,min(86vw,440px)); aspect-ratio:1;
+  margin:clamp(2.75rem,7vw,3.75rem) auto 0;
+  perspective:1300px;
+  pointer-events:none; user-select:none; -webkit-user-select:none;
+}
+.mw-tilt{
+  position:absolute; inset:0;
+  transform-style:preserve-3d;
+  transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));
+}
+.mw-layer{
+  position:absolute; inset:0;
+  transform:translateZ(var(--z,0px)) rotate(0deg) scale(1);
+}
+.mw-layer svg{ position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+
+/* soft grounding shadow under the plate */
+.mw-plate{ filter:drop-shadow(0 26px 34px rgba(18,18,15,.16)) drop-shadow(0 2px 3px rgba(18,18,15,.10)); }
+.mw-band svg{ filter:drop-shadow(0 6px 10px rgba(18,18,15,.28)); }
+
+/* ---------- drawing ---------- */
+.mw-hair{ fill:none; stroke:var(--line); stroke-width:1; }
+.mw-hair-soft{ stroke-dasharray:1.5 5; opacity:.7; }
+.mw-hair-core{ stroke:rgba(18,18,15,.22); }
+.mw-rim{ fill:none; stroke:rgba(239,235,226,.14); stroke-width:1; }
+
+.mw-tick{ fill:none; stroke:var(--ink); opacity:.55; }
+.mw-arc{ fill:none; stroke-width:3; stroke-linecap:round; }
+.mw-arc-saf{ stroke:var(--saffron); }
+.mw-arc-leaf{ stroke:var(--leaf); }
+
+.mw-text-a{
+  font:500 17.5px/1 var(--sans);
+  fill:var(--ink); text-rendering:geometricPrecision;
+}
+.mw-text-b{
+  font:400 25px/1 var(--serif);
+  fill:var(--on-dark); text-rendering:geometricPrecision;
+}
+.mw-dot{ fill:var(--saffron); }
+.mw-text-b .mw-dot{ fill:var(--saffron); }
+
+.mw-orbit{ fill:none; stroke:rgba(18,18,15,.28); stroke-width:1; stroke-dasharray:2 6; }
+.mw-poly{ fill:none; stroke:rgba(18,18,15,.34); stroke-width:1; stroke-linejoin:round; }
+.mw-node-halo{ fill:var(--paper); stroke:rgba(18,18,15,.22); stroke-width:1; }
+.mw-saf{ fill:var(--saffron); }
+.mw-leaf{ fill:var(--leaf); }
+.mw-ink{ fill:var(--ink); }
+.mw-spoke-w{ fill:#FBFAF6; stroke:rgba(18,18,15,.3); stroke-width:.8; }
+.mw-hub{ fill:var(--ink); }
+.mw-hub-hole{ fill:var(--paper); }
+
+/* ---------- continuous rotation ----------
+   Each ring turns at its own pace and direction, so the layers
+   drift against each other. Only transform is animated. */
+@keyframes mw-spin{ to{ transform:rotate(360deg); } }
+@keyframes mw-spin-r{ from{ transform:rotate(360deg); } to{ transform:rotate(0deg); } }
+
+@media (prefers-reduced-motion:no-preference){
+  .mw-spin{ will-change:transform; animation-timing-function:linear; animation-iteration-count:infinite; }
+  .mw-cw{ animation-name:mw-spin; }
+  .mw-ccw{ animation-name:mw-spin-r; }
+  .mw-t-a{ animation-duration:150s; }
+  .mw-t-t{ animation-duration:240s; }
+  .mw-t-b{ animation-duration:105s; }
+  .mw-t-o{ animation-duration:80s; }
+  .mw-t-h{ animation-duration:52s; }
+  /* paused while off-screen (wheel.js toggles .is-idle) */
+  .mac-wheel.is-idle .mw-spin{ animation-play-state:paused; }
+
+  /* ---------- entrance (JS present, wheel not yet in view) ---------- */
+  .js .mac-wheel:not(.in) .mw-layer{
+    opacity:0;
+    transform:translateZ(var(--z,0px)) rotate(var(--r0,0deg)) scale(var(--s0,.9));
+    /* fail-safe: if wheel.js never runs, reveal anyway after a few seconds */
+    animation:mw-failsafe 1ms 5s forwards;
+  }
+  .js .mac-wheel .mw-layer{
+    transition:
+      opacity 1.1s var(--ease) var(--dl,0s),
+      transform 1.9s var(--ease) var(--dl,0s);
+  }
+}
+@keyframes mw-failsafe{ to{ opacity:1; transform:translateZ(var(--z,0px)) rotate(0deg) scale(1); } }
+
+/* ---------- placement inside the page hero ----------
+   Small screens: the wheel follows the hero content, centred.
+   Wide screens: it sits in the empty right-hand side of the hero, and the
+   intro paragraph moves to the left column so the two never overlap. */
+.page-hero.has-wheel .wrap{ position:relative; }
+/* The rotating layers are square, so their corners briefly sweep outside the wheel.
+   Clip sideways only (vertical stays visible, so the shadow is never cut) to keep
+   the page from ever gaining a horizontal scrollbar. */
+.page-hero.has-wheel{ overflow-x:clip; }
+
+@media (min-width:1000px){
+  .page-hero.has-wheel{ --mw:clamp(360px,36vw,560px); --mw-up:clamp(1.5rem,3.4vw,3.25rem); }
+  .page-hero.has-wheel .wrap{ min-height:calc(var(--mw) - var(--mw-up)); }
+  .page-hero.has-wheel .mac-wheel{
+    position:absolute; right:0; top:calc(-1 * var(--mw-up));
+    margin:0;
+  }
+  .page-hero.has-wheel .page-intro p{ grid-column:1 / 7; }
+}
+/* Programs: on narrower desktops the pillar buttons would run under the wheel,
+   so they wrap within the left column instead (wider screens have room for one row). */
+@media (min-width:1000px) and (max-width:1439px){
+  .page-hero.has-wheel .jump{ max-width:calc(100% - var(--mw) - 1.5rem); }
+}
